@@ -1,11 +1,15 @@
 import streamlit as st
 import pandas as pd
 import io
+import math
+import difflib
+import unicodedata
+from collections import defaultdict
 
 # ---------------------------------------------------------------------------
 # Dizionario del menù: (dose_7_10, dose_11_14, dose_15_17, dose_adulti) in grammi
 # Fonte principale: LARN/SINU - Tabella 4 "Porzioni indicative per l'età evolutiva
-# (1-17 anni)". 
+# (1-17 anni)".
 # ---------------------------------------------------------------------------
 menu = {
     "Latte e derivati": {
@@ -67,38 +71,413 @@ menu = {
     }
 }
 
+# ---------------------------------------------------------------------------
+# FREQUENZE DI CONSUMO
+# Ogni gruppo ha un'unità ("settimana" o "giorno") e, per ciascun profilo,
+# (minimo, massimo, testo). None = nessun limite / nessuna indicazione numerica.
+#
+# Fonti:
+#  - Bambine/i: frequenze per 7-10 anni da "Linee guida per una sana
+#    alimentazione" CREA 2018, come riportate nella guida AUSL Bologna
+#    "L'alimentazione nel bambino 2-10 anni".
+#  - Adulti: tabella porzioni e frequenze Smartfood IEO, basata su LARN
+#    V revisione e Linee guida CREA 2018.
+#  - Salumi e pesce conservato: al massimo 1 volta a settimana.
+# Per correggere un valore basta modificare i numeri qui sotto.
+# ---------------------------------------------------------------------------
+FREQUENZE = {
+    "latte": {
+        "nome": "Latte", "unita": "giorno",
+        "bambini": (1, 1, "1 volta al giorno"),
+        "adulti": (2, 3, "2-3 porzioni al giorno (latte e yogurt insieme)"),
+    },
+    "yogurt": {
+        "nome": "Yogurt", "unita": "settimana",
+        "bambini": (5, 5, "5 volte a settimana"),
+        "adulti": (None, None, "rientra nelle 2-3 porzioni giornaliere di latte e yogurt"),
+    },
+    "formaggi": {
+        "nome": "Formaggi", "unita": "settimana",
+        "bambini": (3, 3, "3 volte a settimana"),
+        "adulti": (2, 3, "2-3 volte a settimana"),
+    },
+    "carne": {
+        "nome": "Carne (rossa e bianca)", "unita": "settimana",
+        "bambini": (3, 3, "3 volte a settimana"),
+        "adulti": (1, 3, "1-2 volte bianca + 0-1 volta rossa a settimana"),
+    },
+    "salumi": {
+        "nome": "Salumi e carne conservata", "unita": "settimana",
+        "bambini": (None, 1, "al massimo 1 volta a settimana"),
+        "adulti": (None, 1, "occasionale, al massimo 1 volta a settimana"),
+    },
+    "pesce": {
+        "nome": "Pesce fresco/surgelato", "unita": "settimana",
+        "bambini": (3, 3, "3 volte a settimana"),
+        "adulti": (3, 4, "3-4 volte a settimana"),
+    },
+    "pesce_conservato": {
+        "nome": "Pesce conservato (tonno)", "unita": "settimana",
+        "bambini": (None, 1, "al massimo 1 volta a settimana"),
+        "adulti": (None, 1, "al massimo 1 volta a settimana"),
+    },
+    "uova": {
+        "nome": "Uova", "unita": "settimana",
+        "bambini": (2, 2, "2 volte a settimana"),
+        "adulti": (2, 4, "2-4 volte a settimana"),
+    },
+    "legumi": {
+        "nome": "Legumi", "unita": "settimana",
+        "bambini": (3, None, "3 volte a settimana"),
+        "adulti": (3, None, "3-4 o più volte a settimana"),
+    },
+    "cereali": {
+        "nome": "Pasta, riso e cereali", "unita": "giorno",
+        "bambini": (2, 2, "2 volte al giorno"),
+        "adulti": (2, 4, "1-2 porzioni a pasto"),
+    },
+    "pane": {
+        "nome": "Pane", "unita": "giorno",
+        "bambini": (2, 3, "2-3 volte al giorno"),
+        "adulti": (None, None, "rientra nel gruppo dei cereali"),
+    },
+    "sostituti_pane": {
+        "nome": "Sostituti del pane", "unita": "settimana",
+        "bambini": (None, None, "nessuna indicazione specifica"),
+        "adulti": (None, None, "occasionale"),
+    },
+    "colazione_forno": {
+        "nome": "Prodotti da forno e cereali per la colazione", "unita": "giorno",
+        "bambini": (None, 1, "1 volta al giorno"),
+        "adulti": (None, 2, "1-2 porzioni al giorno"),
+    },
+    "pizza": {
+        "nome": "Pizza", "unita": "settimana",
+        "bambini": (None, 1, "1 volta a settimana"),
+        "adulti": (None, None, "nessuna indicazione specifica"),
+    },
+    "patate": {
+        "nome": "Patate e gnocchi", "unita": "settimana",
+        "bambini": (None, 1, "1 volta a settimana"),
+        "adulti": (1, 2, "1-2 volte a settimana"),
+    },
+    "verdure": {
+        "nome": "Verdure e ortaggi", "unita": "giorno",
+        "bambini": (2, None, "2 volte al giorno"),
+        "adulti": (2, None, "1-2 porzioni a pasto"),
+    },
+    "frutta": {
+        "nome": "Frutta fresca", "unita": "giorno",
+        "bambini": (2, None, "2-3 volte al giorno"),
+        "adulti": (2, None, "2-3 volte al giorno"),
+    },
+    "frutta_secca": {
+        "nome": "Frutta secca a guscio", "unita": "settimana",
+        "bambini": (None, 3, "3 volte a settimana"),
+        "adulti": (None, 7, "1 porzione al giorno"),
+    },
+    "dolci": {
+        "nome": "Dolci (torte, budini, biscotti, cioccolato, marmellata)", "unita": "settimana",
+        "bambini": (None, 3, "3 volte a settimana"),
+        "adulti": (None, 3, "occasionale (marmellata circa 3 volte a settimana)"),
+    },
+    "olio": {
+        "nome": "Olio e grassi da condimento", "unita": "giorno",
+        "bambini": (None, None, "circa 2-3 cucchiai al giorno"),
+        "adulti": (None, None, "2-3 cucchiai a pasto"),
+    },
+}
+
+# A quale gruppo di frequenza appartiene ogni alimento del menù
+FREQ_ALIMENTO = {
+    "Latte per colazione": "latte",
+    "Latte per merenda": "latte",
+    "Yogurt": "yogurt",
+    "Formaggio freschi/Mozzarella": "formaggi",
+    "Formaggio per insalata di riso": "formaggi",
+    "Formaggio stagionato": "formaggi",
+    "Carne rossa o bianca": "carne",
+    "Carne conservata/Affettato/Insaccato": "salumi",
+    "Pesce/Molluschi/Crostacei fresco/surgelato": "pesce",
+    "Pesce conservato (Tonno)": "pesce_conservato",
+    "Uova": "uova",
+    "Legumi freschi": "legumi",
+    "Legumi secchi": "legumi",
+    "Pasta/Riso/Orzo/Farro/Polenta": "cereali",
+    "Pasta fresca all'uovo": "cereali",
+    "Pasta all'uovo ripiena": "cereali",
+    "Gnocchi": "patate",
+    "Pasta all'uovo per minestra": "cereali",
+    "Riso per insalate": "cereali",
+    "Pizza": "pizza",
+    "Patate/Patate per purè/Tuberi": "patate",
+    "Pane": "pane",
+    "Sostituti del pane (Cracker, Grissini, Taralli)": "sostituti_pane",
+    "Prodotti da forno dolci (Brioche, Croissant, Cornetto, Cereali, Fette biscottate)": "colazione_forno",
+    "Verdura cruda/Insalate a foglia": "verdure",
+    "Verdura da cuocere e ortaggi": "verdure",
+    "Frutta fresca": "frutta",
+    "Frutta secca a guscio e semi oleosi": "frutta_secca",
+    "Olio extravergine/Burro": "olio",
+    "Torte": "dolci",
+    "Dolci al cucchiaio/Gelati/Sorbetti": "dolci",
+    "Cioccolato/Biscotti": "dolci",
+    "Nutella/Marmellata": "dolci",
+}
+
+# Parole chiave per la ricerca: cibi comuni che rientrano in ogni voce del menù
+SINONIMI = {
+    "Latte per colazione": ["latte", "cappuccino", "latte e cacao", "caffelatte"],
+    "Latte per merenda": ["latte", "frappè", "frullato"],
+    "Yogurt": ["yogurt", "yoghurt", "latte fermentato"],
+    "Formaggio freschi/Mozzarella": ["mozzarella", "ricotta", "stracchino", "crescenza", "robiola",
+                                     "primo sale", "fiocchi di latte", "formaggio fresco", "philadelphia"],
+    "Formaggio per insalata di riso": ["emmental", "formaggio a cubetti", "insalata di riso"],
+    "Formaggio stagionato": ["parmigiano", "grana", "asiago", "montasio", "pecorino", "fontina",
+                             "emmental", "formaggio grattugiato", "provolone"],
+    "Carne rossa o bianca": ["pollo", "tacchino", "manzo", "vitello", "maiale", "coniglio", "hamburger",
+                             "polpette", "cotoletta", "spezzatino", "arrosto", "fettina", "petto di pollo",
+                             "bistecca", "macinato", "scaloppine"],
+    "Carne conservata/Affettato/Insaccato": ["prosciutto", "prosciutto cotto", "prosciutto crudo", "salame",
+                                             "mortadella", "bresaola", "speck", "wurstel", "salsiccia",
+                                             "pancetta", "affettati", "salumi", "coppa"],
+    "Pesce/Molluschi/Crostacei fresco/surgelato": ["merluzzo", "salmone", "orata", "branzino", "platessa",
+                                                   "sogliola", "gamberi", "calamari", "seppie", "cozze",
+                                                   "bastoncini di pesce", "nasello", "trota", "pesce"],
+    "Pesce conservato (Tonno)": ["tonno", "sgombro", "sardine", "acciughe", "tonno in scatola"],
+    "Uova": ["uovo", "uova", "frittata", "uova sode", "omelette"],
+    "Legumi freschi": ["fagioli", "ceci", "lenticchie", "piselli", "fave", "fagioli in scatola", "edamame"],
+    "Legumi secchi": ["fagioli secchi", "ceci secchi", "lenticchie secche", "legumi secchi"],
+    "Pasta/Riso/Orzo/Farro/Polenta": ["pasta", "spaghetti", "penne", "fusilli", "maccheroni", "rigatoni",
+                                      "riso", "risotto", "orzo", "farro", "polenta", "cous cous", "couscous"],
+    "Pasta fresca all'uovo": ["tagliatelle", "fettuccine", "lasagne", "pappardelle"],
+    "Pasta all'uovo ripiena": ["tortellini", "ravioli", "agnolotti", "tortelloni", "cappelletti"],
+    "Gnocchi": ["gnocchi", "gnocchi di patate"],
+    "Pasta all'uovo per minestra": ["pastina", "minestra", "brodo", "stelline"],
+    "Riso per insalate": ["insalata di riso", "riso freddo"],
+    "Pizza": ["pizza", "focaccia", "pizzette"],
+    "Patate/Patate per purè/Tuberi": ["patate", "purè", "pure", "patatine", "patate al forno"],
+    "Pane": ["pane", "panino", "rosetta", "piadina", "toast", "pane in cassetta", "baguette"],
+    "Sostituti del pane (Cracker, Grissini, Taralli)": ["cracker", "grissini", "taralli", "gallette",
+                                                         "crostini", "friselle"],
+    "Prodotti da forno dolci (Brioche, Croissant, Cornetto, Cereali, Fette biscottate)": [
+        "brioche", "croissant", "cornetto", "merendine", "cereali", "fette biscottate", "corn flakes",
+        "muesli", "plumcake"],
+    "Verdura cruda/Insalate a foglia": ["insalata", "lattuga", "rucola", "radicchio", "valeriana",
+                                        "pomodori", "carote crude", "cetrioli"],
+    "Verdura da cuocere e ortaggi": ["zucchine", "melanzane", "peperoni", "spinaci", "broccoli", "fagiolini",
+                                     "carote", "cavolfiore", "minestrone", "verdure grigliate", "bieta",
+                                     "piselli", "pomodori", "verdura cotta"],
+    "Frutta fresca": ["mela", "pera", "banana", "pesca", "albicocca", "anguria", "melone", "fragole", "uva",
+                      "arancia", "kiwi", "susine", "prugne", "ciliegie", "mandarino", "frutta"],
+    "Frutta secca a guscio e semi oleosi": ["noci", "mandorle", "nocciole", "arachidi", "pistacchi",
+                                            "anacardi", "semi"],
+    "Succhi di frutta": ["succo", "succo di frutta", "tè freddo", "estathe", "ace", "bibita"],
+    "Spremute/Succhi di frutta": ["spremuta", "spremuta d'arancia", "succo 100%"],
+    "Olio extravergine/Burro": ["olio", "olio d'oliva", "burro", "olio di semi"],
+    "Torte": ["torta", "crostata", "ciambella", "torta margherita", "strudel"],
+    "Dolci al cucchiaio/Gelati/Sorbetti": ["budino", "gelato", "sorbetto", "tiramisù", "panna cotta",
+                                           "ghiacciolo"],
+    "Cioccolato/Biscotti": ["cioccolato", "biscotti", "wafer", "cioccolatini", "frollini"],
+    "Zucchero/Miele": ["zucchero", "miele"],
+    "Nutella/Marmellata": ["nutella", "crema spalmabile", "marmellata", "confettura"],
+    "Sugo per pasta (Ragù, Pesto, Panna)": ["ragù", "pesto", "panna", "besciamella", "sugo"],
+    "Passata di pomodoro per pasta": ["passata", "pomodoro", "sugo di pomodoro", "polpa di pomodoro"],
+    "Tè per colazione": ["tè", "the", "camomilla", "tisana", "infuso"],
+}
+
 FASCE_BASE = ["Bambine/i (7-10 anni)", "Ragazze/i (11-14 anni)", "Ragazze/i (15-17 anni)", "Adulti/Capi"]
 PASTI = ["Colazione", "Merenda", "Pranzo", "Cena"]
+PROFILI = {"bambini": "Bambine/i (età evolutiva)", "adulti": "Adulti/Capi"}
 
+# Mappa alimento -> categoria, utile per la ricerca
+CATEGORIA_DI = {cibo: cat for cat, cibi in menu.items() for cibo in cibi}
+
+
+# ---------------------------------------------------------------------------
+# Funzioni di supporto
+# ---------------------------------------------------------------------------
+def normalizza(testo):
+    """Minuscole, senza accenti e senza punteggiatura: 'Tè' -> 'te', 'Purè' -> 'pure'."""
+    testo = unicodedata.normalize("NFD", str(testo).lower())
+    testo = "".join(c for c in testo if unicodedata.category(c) != "Mn")
+    testo = "".join(c if c.isalnum() else " " for c in testo)
+    return " ".join(testo.split())
+
+
+def testo_frequenza(cibo, profilo):
+    gruppo = FREQ_ALIMENTO.get(cibo)
+    if not gruppo:
+        return "nessuna indicazione di frequenza"
+    return FREQUENZE[gruppo][profilo][2]
+
+
+def cerca_alimenti(query):
+    """Restituisce le voci del menù che corrispondono alla ricerca, la più pertinente per prima.
+    Ignora maiuscole e accenti e tollera piccoli errori di battitura."""
+    q = normalizza(query)
+    if not q:
+        return []
+    risultati = []
+    for cibo in CATEGORIA_DI:
+        termini = [cibo, CATEGORIA_DI[cibo]] + SINONIMI.get(cibo, [])
+        termini_n = [normalizza(t) for t in termini]
+        parole = {p for t in termini_n for p in t.split()}
+        punteggio = 0.0
+        for t in termini_n:
+            if q == t:
+                punteggio = max(punteggio, 1.0)
+            elif t.startswith(q):
+                punteggio = max(punteggio, 0.9)
+            elif (" " + q) in (" " + t):  # la ricerca inizia all'inizio di una parola
+                punteggio = max(punteggio, 0.8)
+            elif len(q) >= 4:
+                punteggio = max(punteggio, difflib.SequenceMatcher(None, q, t).ratio() * 0.85)
+        for p in parole:
+            if q == p:
+                punteggio = max(punteggio, 0.95)
+            elif len(q) >= 3 and p.startswith(q):
+                punteggio = max(punteggio, 0.88)
+            elif len(q) >= 4:  # tolleranza agli errori di battitura solo per parole non troppo corte
+                punteggio = max(punteggio, difflib.SequenceMatcher(None, q, p).ratio() * 0.9)
+        if punteggio >= 0.68:
+            risultati.append((punteggio, cibo))
+    risultati.sort(key=lambda x: (-x[0], x[1]))
+    return [cibo for _, cibo in risultati]
+
+
+def scheda_alimento(cibo):
+    """Mostra dosi e frequenze di una voce del menù."""
+    categoria = CATEGORIA_DI[cibo]
+    d710, d1114, d1517, dad = menu[categoria][cibo]
+    st.markdown(f"### {cibo}")
+    st.caption(f"Categoria: {categoria}")
+    esempi = SINONIMI.get(cibo)
+    if esempi:
+        st.caption("Comprende ad esempio: " + ", ".join(esempi))
+
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("7-10 anni", f"{d710} g")
+    c2.metric("11-14 anni", f"{d1114} g")
+    c3.metric("15-17 anni", f"{d1517} g")
+    c4.metric("Adulti", f"{dad} g")
+
+    gruppo = FREQ_ALIMENTO.get(cibo)
+    if gruppo:
+        g = FREQUENZE[gruppo]
+        st.markdown(f"**Quante volte?** (gruppo: _{g['nome']}_)")
+        f1, f2 = st.columns(2)
+        f1.info(f"👧 **Bambine/i:** {g['bambini'][2]}")
+        f2.info(f"🧑 **Adulti:** {g['adulti'][2]}")
+        altri = [c for c, gg in FREQ_ALIMENTO.items() if gg == gruppo and c != cibo]
+        if altri:
+            st.caption("La frequenza vale per tutto il gruppo, insieme a: " + "; ".join(altri))
+    else:
+        st.info("Per questo alimento le linee guida non danno una frequenza specifica: è un condimento o va usato con moderazione.")
+
+
+def volte(n):
+    return f"{n} volta" if n == 1 else f"{n} volte"
+
+
+def giorni_di(item, n_giorni):
+    g = item.get("giorno", 0)
+    if g == 0:
+        return list(range(1, n_giorni + 1))
+    return [g] if g <= n_giorni else []
+
+
+def controllo_frequenze(menu_items, n_giorni, profilo):
+    """Conta quante volte compare ogni gruppo (un pasto = una volta) e confronta con le frequenze."""
+    occorrenze = defaultdict(set)  # gruppo -> {(giorno, pasto)}
+    for item in menu_items:
+        gruppo = FREQ_ALIMENTO.get(item["cibo"])
+        if not gruppo:
+            continue
+        for d in giorni_di(item, n_giorni):
+            occorrenze[gruppo].add((d, item["pasto"]))
+
+    righe = []
+    n_settimane = math.ceil(n_giorni / 7)
+    for gruppo, info in FREQUENZE.items():
+        minimo, massimo, testo = info[profilo]
+        occ = occorrenze.get(gruppo, set())
+        if minimo is None and massimo is None and not occ:
+            continue
+
+        if info["unita"] == "settimana":
+            for w in range(n_settimane):
+                giorni_sett = range(w * 7 + 1, min((w + 1) * 7, n_giorni) + 1)
+                conta = sum(1 for d, _ in occ if d in giorni_sett)
+                etichetta = info["nome"] + (f" — settimana {w + 1}" if n_settimane > 1 else "")
+                periodo = f"in {len(giorni_sett)} giorni" if len(giorni_sett) < 7 else "in settimana"
+                stato = "✅ OK"
+                if massimo is not None and conta > massimo:
+                    stato = f"⚠️ Supera il massimo ({massimo})"
+                elif minimo is not None and conta < math.floor(minimo * len(giorni_sett) / 7):
+                    stato = "🔻 Sotto il consigliato"
+                elif minimo is None and massimo is None:
+                    stato = "ℹ️ Nessun limite"
+                righe.append({"Gruppo": etichetta, "Consigliato": testo,
+                              "Nel menù": f"{volte(conta)} {periodo}", "Stato": stato,
+                              "Presente": conta > 0})
+        else:
+            per_giorno = {d: sum(1 for dd, _ in occ if dd == d) for d in range(1, n_giorni + 1)}
+            sopra = [d for d, c in per_giorno.items() if massimo is not None and c > massimo]
+            sotto = [d for d, c in per_giorno.items() if minimo is not None and c < minimo]
+            valori = sorted(set(per_giorno.values()))
+            nel_menu = (f"{volte(valori[0])} al giorno" if len(valori) == 1
+                        else f"da {valori[0]} a {valori[-1]} volte al giorno")
+            if sopra:
+                stato = f"⚠️ Supera il massimo ({massimo}) nei giorni: " + ", ".join(map(str, sopra))
+            elif sotto:
+                stato = "🔻 Sotto il consigliato" + (
+                    " nei giorni: " + ", ".join(map(str, sotto)) if len(sotto) < n_giorni else "")
+            elif minimo is None and massimo is None:
+                stato = "ℹ️ Nessun limite"
+            else:
+                stato = "✅ OK"
+            righe.append({"Gruppo": info["nome"], "Consigliato": testo,
+                          "Nel menù": nel_menu, "Stato": stato,
+                          "Presente": len(occ) > 0})
+    return pd.DataFrame(righe, columns=["Gruppo", "Consigliato", "Nel menù", "Stato", "Presente"])
+
+
+# ---------------------------------------------------------------------------
+# Pagina
+# ---------------------------------------------------------------------------
 st.set_page_config(page_title="Calcolatore dosi menù", page_icon="🍽️", layout="wide")
 
-# ---------------------------------------------------------------------------
-# Stato dell'applicazione
-# ---------------------------------------------------------------------------
-st.session_state.setdefault("menu_items", [])   # elementi del menù del giorno
+st.session_state.setdefault("menu_items", [])   # elementi del menù
 st.session_state.setdefault("fasce_extra", [])  # fasce d'età personalizzate
+st.session_state.setdefault("alimento_scelto", None)  # voce aperta nella consultazione
 
 st.title("🍽️🐞 Calcolatore dosi menù")
-st.write("Calcola le dosi secondo gli standard **SINU**, per un singolo alimento o per un menù completo.")
+st.write("Calcola le dosi secondo gli standard **SINU** e controlla le **frequenze settimanali** consigliate.")
 st.caption(
     "📚 Dosi basate su: [Standard Quantitativi delle Porzioni – SINU]"
-    "(https://sinu.it/wp-content/uploads/2025/01/Standard-Quantitativi-delle-Porzioni.pdf)"
+    "(https://sinu.it/wp-content/uploads/2025/01/Standard-Quantitativi-delle-Porzioni.pdf) · "
+    "Frequenze: Linee guida per una sana alimentazione, CREA 2018"
 )
 
-modalita = st.radio(
-    "Cosa vuoi fare?",
-    ["🔹 Calcolo rapido di un singolo alimento", "📅 Menù completo (più giorni e più pasti)"],
-    horizontal=True,
-)
+MOD_SINGOLO = "🔹 Calcolo rapido di un singolo alimento"
+MOD_MENU = "📅 Menù completo (più giorni e più pasti)"
+MOD_CONSULTA = "🔍 Consulta alimenti (dosi e frequenze)"
+
+modalita = st.radio("Cosa vuoi fare?", [MOD_SINGOLO, MOD_MENU, MOD_CONSULTA], horizontal=True)
 
 st.divider()
 
 # ===========================================================================
 # MODALITÀ 1 — CALCOLO RAPIDO SINGOLO ALIMENTO
 # ===========================================================================
-if modalita == "🔹 Calcolo rapido di un singolo alimento":
+if modalita == MOD_SINGOLO:
     categoria_s = st.selectbox("Seleziona categoria:", list(menu.keys()), key="cat_singolo")
     cibo_s = st.selectbox("Seleziona alimento:", list(menu[categoria_s].keys()), key="cibo_singolo")
+    st.caption(
+        f"📆 Frequenza consigliata — bambine/i: **{testo_frequenza(cibo_s, 'bambini')}** · "
+        f"adulti: **{testo_frequenza(cibo_s, 'adulti')}**"
+    )
 
     col_s1, col_s2, col_s3, col_s4 = st.columns(4)
     with col_s1:
@@ -124,6 +503,47 @@ if modalita == "🔹 Calcolo rapido di un singolo alimento":
             f"{dose_1517} g (15-17 anni) · {dose_a_s} g (adulto) "
             "(Standard LARN/SINU: Società Italiana di Nutrizione Umana)"
         )
+
+# ===========================================================================
+# MODALITÀ 3 — CONSULTAZIONE ALIMENTI
+# ===========================================================================
+elif modalita == MOD_CONSULTA:
+    st.header("🔍 Cerca un alimento")
+    st.write(
+        "Scrivi un cibo (es. *pollo*, *mozzarella*, *tortellini*, *nutella*): non importa "
+        "se usi maiuscole, accenti o fai un piccolo errore di battitura."
+    )
+    query = st.text_input("Cerca:", placeholder="Es. prosciutto, ceci, gelato…", key="query_ricerca")
+
+    if query.strip():
+        trovati = cerca_alimenti(query)
+        if not trovati:
+            st.warning("Nessun alimento trovato. Prova con un'altra parola o sfoglia le categorie qui sotto.")
+        else:
+            st.caption(f"{len(trovati)} risultati — clicca su una voce per vedere dosi e frequenze")
+            for i, cibo in enumerate(trovati[:8]):
+                if st.button(f"{cibo}  ·  _{CATEGORIA_DI[cibo]}_", key=f"ris_{i}_{cibo}",
+                             width="stretch"):
+                    st.session_state.alimento_scelto = cibo
+            if st.session_state.alimento_scelto not in trovati:
+                st.session_state.alimento_scelto = trovati[0] if len(trovati) == 1 else None
+
+    with st.expander("📂 Oppure sfoglia per categoria", expanded=not query.strip()):
+        cat_b = st.selectbox("Categoria:", list(menu.keys()), key="cat_sfoglia")
+        cibo_b = st.selectbox("Alimento:", list(menu[cat_b].keys()), key="cibo_sfoglia")
+        if st.button("Mostra", key="mostra_sfoglia"):
+            st.session_state.alimento_scelto = cibo_b
+
+    if st.session_state.alimento_scelto:
+        st.divider()
+        scheda_alimento(st.session_state.alimento_scelto)
+
+    with st.expander("📋 Tabella completa delle frequenze consigliate"):
+        tab_freq = pd.DataFrame(
+            [{"Gruppo": g["nome"], "Bambine/i": g["bambini"][2], "Adulti": g["adulti"][2]}
+             for g in FREQUENZE.values()]
+        )
+        st.dataframe(tab_freq, width="stretch", hide_index=True)
 
 # ===========================================================================
 # MODALITÀ 2 — MENÙ COMPLETO
@@ -184,14 +604,32 @@ else:
     totale_persone = n_710 + n_1114 + n_1517 + n_adulti + sum(f["numero"] for f in st.session_state.fasce_extra)
     st.caption(f"Totale partecipanti: **{totale_persone}** · Durata: **{n_giorni} giorni**")
 
+    profilo = st.radio(
+        "Frequenze di riferimento per il controllo:",
+        list(PROFILI.keys()),
+        format_func=lambda k: PROFILI[k],
+        horizontal=True,
+        help="Per il Volo Estivo usa le frequenze dell'età evolutiva (riferite a 7-10 anni).",
+    )
+
     st.divider()
 
     # ---------------------------------------------------------------------------
-    # 2. COSTRUZIONE MENÙ DEL GIORNO
+    # 2. COSTRUZIONE MENÙ
     # ---------------------------------------------------------------------------
-    st.header("2️⃣ Costruisci il menù del giorno")
+    st.header("2️⃣ Costruisci il menù")
+    st.caption(
+        "Scegli **Tutti i giorni** per ciò che si ripete ogni giorno (es. latte a colazione), "
+        "oppure un giorno preciso per i piatti che cambiano (es. pesce il giorno 2)."
+    )
 
-    mc1, mc2, mc3, mc4 = st.columns([2, 2, 3, 1])
+    OPZIONI_GIORNO = [0] + list(range(1, n_giorni + 1))
+    mc0, mc1, mc2, mc3, mc4 = st.columns([2, 2, 2, 3, 1])
+    with mc0:
+        giorno = st.selectbox(
+            "Giorno:", OPZIONI_GIORNO,
+            format_func=lambda g: "Tutti i giorni" if g == 0 else f"Giorno {g}",
+        )
     with mc1:
         pasto = st.selectbox("Pasto:", PASTI)
     with mc2:
@@ -201,10 +639,11 @@ else:
     with mc4:
         st.write("")
         st.write("")
-        if st.button("➕ Aggiungi al menù"):
+        if st.button("➕ Aggiungi"):
             dose_710, dose_1114, dose_1517, dose_a = menu[categoria][cibo]
             st.session_state.menu_items.append(
                 {
+                    "giorno": giorno,
                     "pasto": pasto,
                     "categoria": categoria,
                     "cibo": cibo,
@@ -215,44 +654,93 @@ else:
                 }
             )
             st.rerun()
+    st.caption(f"📆 {cibo}: consigliato **{testo_frequenza(cibo, profilo)}**")
 
-    # Mostra il menù costruito, raggruppato per pasto
+    # Mostra il menù costruito, raggruppato per giorno e per pasto
     if st.session_state.menu_items:
-        st.subheader("Menù del giorno")
-        for p in PASTI:
-            items_pasto = [
-                (i, item) for i, item in enumerate(st.session_state.menu_items) if item["pasto"] == p
-            ]
-            if items_pasto:
-                st.markdown(f"**{p}**")
-                for i, item in items_pasto:
-                    rc1, rc2 = st.columns([6, 1])
-                    rc1.write(
-                        f"- {item['cibo']} _{item['categoria']}_ "
-                        f"({item['dose_710']} g · 7-10 | {item['dose_1114']} g · 11-14 | "
-                        f"{item['dose_1517']} g · 15-17 | {item['dose_a']} g · adulto)"
-                    )
-                    if rc2.button("🗑️", key=f"del_item_{i}"):
-                        st.session_state.menu_items.pop(i)
-                        st.rerun()
+        st.subheader("Il tuo menù")
+        fuori = [it for it in st.session_state.menu_items if it.get("giorno", 0) > n_giorni]
+        if fuori:
+            st.warning(
+                f"{len(fuori)} alimenti sono assegnati a giorni oltre la durata del volo "
+                f"({n_giorni} giorni) e non vengono conteggiati."
+            )
+        giorni_presenti = sorted({it.get("giorno", 0) for it in st.session_state.menu_items})
+        for g in giorni_presenti:
+            st.markdown(f"#### {'🔁 Tutti i giorni' if g == 0 else f'📅 Giorno {g}'}")
+            for p in PASTI:
+                items_pasto = [
+                    (i, item) for i, item in enumerate(st.session_state.menu_items)
+                    if item["pasto"] == p and item.get("giorno", 0) == g
+                ]
+                if items_pasto:
+                    st.markdown(f"**{p}**")
+                    for i, item in items_pasto:
+                        rc1, rc2 = st.columns([6, 1])
+                        rc1.write(
+                            f"- {item['cibo']} _{item['categoria']}_ "
+                            f"({item['dose_710']} g · 7-10 | {item['dose_1114']} g · 11-14 | "
+                            f"{item['dose_1517']} g · 15-17 | {item['dose_a']} g · adulto) "
+                            f"— 📆 {testo_frequenza(item['cibo'], profilo)}"
+                        )
+                        if rc2.button("🗑️", key=f"del_item_{i}"):
+                            st.session_state.menu_items.pop(i)
+                            st.rerun()
         if st.button("🧹 Svuota tutto il menù"):
             st.session_state.menu_items = []
             st.rerun()
     else:
-        st.info("Nessun alimento ancora aggiunto al menù del giorno.")
+        st.info("Nessun alimento ancora aggiunto al menù.")
 
     st.divider()
 
     # ---------------------------------------------------------------------------
-    # 3. CALCOLO TOTALI
+    # 3. CONTROLLO FREQUENZE
     # ---------------------------------------------------------------------------
-    st.header("3️⃣ Totali e lista della spesa")
+    st.header("3️⃣ Controllo frequenze settimanali")
+
+    if not st.session_state.menu_items:
+        st.info("Aggiungi alimenti al menù per vedere il controllo delle frequenze.")
+    else:
+        st.caption(
+            f"Confronto con le frequenze per **{PROFILI[profilo]}**. Ogni pasto in cui compare un "
+            "alimento del gruppo conta come una volta."
+        )
+        df_freq = controllo_frequenze(st.session_state.menu_items, n_giorni, profilo)
+        superati = df_freq[df_freq["Stato"].str.startswith("⚠️")]
+        if len(superati):
+            st.error(
+                "⚠️ Alcuni alimenti superano il limite massimo consigliato: "
+                + ", ".join(superati["Gruppo"])
+            )
+        else:
+            st.success("✅ Nessun gruppo supera il limite massimo consigliato.")
+
+        presenti = df_freq[df_freq["Presente"]].drop(columns="Presente")
+        scarsi = df_freq[(~df_freq["Presente"]) | df_freq["Stato"].str.startswith("🔻")]
+        scarsi = scarsi[scarsi["Stato"].str.startswith("🔻")].drop(columns="Presente")
+        st.markdown("**Gruppi presenti nel menù**")
+        st.dataframe(presenti, width="stretch", hide_index=True)
+        if len(scarsi):
+            with st.expander(f"🔻 Gruppi assenti o sotto il consigliato ({len(scarsi)})"):
+                st.caption("Utile per completare il menù: questi gruppi compaiono meno volte di quanto consigliato.")
+                st.dataframe(scarsi, width="stretch", hide_index=True)
+
+    st.divider()
+
+    # ---------------------------------------------------------------------------
+    # 4. CALCOLO TOTALI
+    # ---------------------------------------------------------------------------
+    st.header("4️⃣ Totali e lista della spesa")
 
     if not st.session_state.menu_items:
         st.warning("Aggiungi almeno un alimento al menù per calcolare i totali.")
     else:
         righe = []
         for item in st.session_state.menu_items:
+            n_volte = len(giorni_di(item, n_giorni))
+            if n_volte == 0:
+                continue
             dose_710, dose_1114, dose_1517, dose_a = (
                 item["dose_710"], item["dose_1114"], item["dose_1517"], item["dose_a"]
             )
@@ -261,9 +749,11 @@ else:
             )
             for f in st.session_state.fasce_extra:
                 totale_persone_g += f["numero"] * dose_a * (f["percentuale"] / 100)
-            totale_g = totale_persone_g * n_giorni
+            totale_g = totale_persone_g * n_volte
+            g = item.get("giorno", 0)
             righe.append(
                 {
+                    "Giorno": "Tutti" if g == 0 else str(g),
                     "Pasto": item["pasto"],
                     "Categoria": item["categoria"],
                     "Alimento": item["cibo"],
@@ -272,9 +762,9 @@ else:
                 }
             )
 
-        df = pd.DataFrame(righe)
+        df = pd.DataFrame(righe, columns=["Giorno", "Pasto", "Categoria", "Alimento", "Totale (g)", "Totale (kg)"])
 
-        # Aggregazione per alimento (nel caso lo stesso cibo compaia in più pasti)
+        # Aggregazione per alimento (nel caso lo stesso cibo compaia in più pasti o giorni)
         df_agg = (
             df.groupby(["Categoria", "Alimento"], as_index=False)[["Totale (g)", "Totale (kg)"]]
             .sum()
@@ -283,9 +773,9 @@ else:
 
         tab1, tab2 = st.tabs(["📋 Per pasto", "🛒 Lista della spesa (aggregata)"])
         with tab1:
-            st.dataframe(df, use_container_width=True, hide_index=True)
+            st.dataframe(df, width="stretch", hide_index=True)
         with tab2:
-            st.dataframe(df_agg, use_container_width=True, hide_index=True)
+            st.dataframe(df_agg, width="stretch", hide_index=True)
 
         totale_kg_generale = df_agg["Totale (kg)"].sum()
         st.success(f"**Totale generale: {totale_kg_generale:.2f} kg** su {n_giorni} giorni per {totale_persone} persone")
@@ -362,4 +852,9 @@ with foot_col2:
     st.caption(
         "[Standard Quantitativi delle Porzioni – SINU (PDF)]"
         "(https://sinu.it/wp-content/uploads/2025/01/Standard-Quantitativi-delle-Porzioni.pdf)"
+    )
+    st.caption(
+        "Le frequenze di consumo seguono le Linee guida per una sana alimentazione (CREA, 2018); "
+        "per le bambine sono riferite alla fascia 7-10 anni. Sono indicazioni generali, da adattare "
+        "alle esigenze del gruppo."
     )
