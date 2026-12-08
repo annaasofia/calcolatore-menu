@@ -25,7 +25,7 @@ Le dosi utilizzate non sono indicative ma si basano su fonti scientifiche ricono
 ## Come usarla
 
 ### Online
-Basta aprire il link [calcolatore-menu-v1.streamlit.app](https://calcolatore-menu-v1.streamlit.app): non serve installare nulla.
+Basta aprire il link [calcolatore-menu-v2.streamlit.app](https://calcolatore-menu-v2.streamlit.app): non serve installare nulla.
 
 ### In locale
 1. Clona questo repository:
