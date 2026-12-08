@@ -55,7 +55,7 @@ Basta aprire il link [calcolatore-menu-v2.streamlit.app](https://calcolatore-men
 
 - LARN – Livelli di Assunzione di Riferimento di Nutrienti ed energia, SINU
 - CREA – Linee Guida per una Sana Alimentazione, Revisione 2018
-- Consigli per il menù del Volo Estivo, Portale Branca Coccinelle AGESCI
+- Consigli per il menù del Volo Estivo, Portale Branca Coccinelle FSE
 
 ## Contesto
 
@@ -63,13 +63,13 @@ Questo progetto è stato realizzato nell'ambito di una tesina per il brevetto di
 
 ## Contributi e suggerimenti
 
-Segnalazioni, correzioni ai valori nutrizionali o suggerimenti per nuove funzionalità sono benvenuti: apri una issue oppure scrivi direttamente via email.
+Segnalazioni, correzioni ai valori nutrizionali o suggerimenti per nuove funzionalità sono benvenuti: apri una issue (se hai account GitHub) oppure scrivi direttamente via email ([annasofiamoro+cambusa@gmail.com](mailto:annasofiamoro+cambusa@gmail.com)).
 
 ## Diritti d'autore
 
 © 2026 Anna Sofia Moro – Tutti i diritti riservati.
 
-L'app è liberamente consultabile online. Il codice e i contenuti di questo repository non sono distribuiti con una licenza open source: per riutilizzarli, modificarli o adattarli (ad esempio per il tuo Cerchio, Branco o Reparto) è necessario chiedere il permesso all'autrice. Non è consentito alcun uso commerciale.
+L'app è liberamente consultabile online. Il codice e i contenuti di questo repository non sono distribuiti con una licenza open source: per riutilizzarli, modificarli o adattarli (ad esempio per il tuo Cerchio, Branco o Riparto) è necessario chiedere il permesso all'autrice. Non è consentito alcun uso commerciale.
 
 Le dosi e le frequenze sono indicazioni generali basate su LARN/SINU (V revisione) e Linee guida CREA 2018: non sostituiscono il parere di un nutrizionista o di un medico, in particolare in caso di allergie, intolleranze o esigenze alimentari specifiche.
 
@@ -78,4 +78,4 @@ Strumento indipendente, non ufficiale dell'Associazione Italiana Guide e Scouts 
 ---
 
 Realizzato da **Anna Sofia Moro**  
-📧 Contatti: [annasofiamoro@gmail.com](mailto:annasofiamoro@gmail.com)
+📧 Contatti: [annasofiamoro+cambusa@gmail.com](mailto:annasofiamoro+cambusa@gmail.com)
