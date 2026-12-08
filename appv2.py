@@ -917,8 +917,22 @@ st.divider()
 foot_col1, foot_col2 = st.columns(2)
 with foot_col1:
     st.markdown("**🐞 Calcolatore dosi menù**")
-    st.caption("Realizzato da *Anna Sofia Moro* · © 2026")
-    st.caption("📧 Contatti per suggerimenti: [annasofiamoro@gmail.com](mailto:annasofiamoro@gmail.com)")
+    st.caption(
+        "Strumento realizzato da *Anna Sofia Moro* per la tesina di brevetto in Branca Coccinelle (FSE)."
+    )
+    st.caption(
+        "© 2026 Anna Sofia Moro – Tutti i diritti riservati. L'app è liberamente consultabile; "
+        "per riutilizzare o adattare il codice è necessario il permesso dell'autrice."
+    )
+    st.caption(
+        "⚠️ Le dosi e le frequenze sono indicazioni generali basate su LARN/SINU (V revisione) e "
+        "Linee guida CREA 2018: non sostituiscono il parere di un nutrizionista o di un medico, "
+        "in particolare in caso di allergie, intolleranze o esigenze alimentari specifiche."
+    )
+    st.caption("📧 Suggerimenti e segnalazioni: [annasofiamoro+cambusa@gmail.com](mailto:annasofiamoro+cambusa@gmail.com)")
+    st.caption(
+        "Strumento indipendente, non ufficiale dell'Associazione Italiana Guide e Scouts d'Europa Cattolici."
+    )
 with foot_col2:
     st.markdown("**📚 Fonti**")
     st.caption(
