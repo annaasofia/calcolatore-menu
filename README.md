@@ -10,17 +10,21 @@
 
 Chi si occupa di cambusa durante un campo scout sa quanto sia delicato calcolare le giuste quantità di cibo: porzioni troppo piccole lasciano le bambine con fame, porzioni troppo grandi generano sprechi e costi inutili. Questo calcolatore nasce dall'esperienza diretta come cambusiera in tre edizioni di Volo Estivo della Branca Coccinelle, con l'obiettivo di rendere questo lavoro più semplice, preciso e replicabile da qualsiasi Capo.
 
-Le dosi utilizzate non sono indicative ma si basano su fonti scientifiche riconosciute:
+Le dosi e le frequenze non sono stime a occhio, ma si basano su fonti scientifiche riconosciute:
 
 - **LARN** (Livelli di Assunzione di Riferimento di Nutrienti ed energia) – Standard Quantitativi delle Porzioni, SINU (Società Italiana di Nutrizione Umana)
 - **CREA** – Linee Guida per una Sana Alimentazione (Revisione 2018)
 
 ## Funzionalità
 
-- Calcolo automatico delle dosi totali per ogni alimento, distinte tra **bambine/i (7-10 anni)** e **adulti**
-- Ampio dizionario di alimenti organizzato per categorie (latte e derivati, carne/pesce/uova, legumi, cereali, verdure, frutta, condimenti, dolciumi, altro)
+- **Tre modalità**, scelte da un selettore in alto: calcolo rapido, menù completo, consultazione alimenti
+- **Calcolo rapido** delle dosi totali di un singolo alimento
+- **Menù completo** su più giorni e più pasti (colazione, merenda, pranzo, cena), con alimenti che si ripetono ogni giorno oppure assegnati a un giorno preciso
+- Dosi distinte per **quattro fasce d'età** (7-10, 11-14, 15-17 anni, adulti) e possibilità di aggiungere **fasce personalizzate** (es. Lupetti) in percentuale rispetto alla dose adulto
+- **Frequenze di consumo** consigliate (CREA 2018) accanto a ogni alimento e **controllo automatico**: l'app avvisa se un gruppo di alimenti supera il limite massimo settimanale o giornaliero
+- **Consultazione alimenti** con barra di ricerca tollerante a maiuscole, accenti ed errori di battitura (es. "pollo", "mozarela", "tortellini"), che mostra dosi e frequenze di ogni voce
+- **Lista della spesa** aggregata, scaricabile in **CSV** e **PDF**
 - Interfaccia semplice, pensata per essere usata anche sul campo da chi non ha competenze tecniche
-- Risultato immediato in grammi e chilogrammi, con indicazione della dose pro capite
 
 ## Come usarla
 
@@ -39,14 +43,15 @@ Basta aprire il link [calcolatore-menu-v2.streamlit.app](https://calcolatore-men
    ```
 3. Avvia l'app:
    ```bash
-   python -m streamlit run app.py
+   python -m streamlit run appv2.py
    ```
 
 ## Struttura del progetto
 
 ```
 .
-├── app.py               # Applicazione Streamlit
+├── appv2.py             # Applicazione Streamlit (versione attuale)
+├── appv1.py             # Prima versione dell'app
 ├── requirements.txt     # Dipendenze Python
 └── README.md            # Questo file
 ```
@@ -63,7 +68,7 @@ Questo progetto è stato realizzato nell'ambito di una tesina per il brevetto di
 
 ## Contributi e suggerimenti
 
-Segnalazioni, correzioni ai valori nutrizionali o suggerimenti per nuove funzionalità sono benvenuti: apri una issue (se hai account GitHub) oppure scrivi direttamente via email ([annasofiamoro+cambusa@gmail.com](mailto:annasofiamoro+cambusa@gmail.com)).
+Segnalazioni, correzioni ai valori nutrizionali o suggerimenti per nuove funzionalità sono benvenuti: apri una issue (se hai un account GitHub) oppure scrivi direttamente via email ([annasofiamoro+cambusa@gmail.com](mailto:annasofiamoro+cambusa@gmail.com)).
 
 ## Diritti d'autore
 
