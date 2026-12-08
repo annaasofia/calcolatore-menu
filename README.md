@@ -20,10 +20,14 @@ Le dosi e le frequenze non sono stime a occhio, ma si basano su fonti scientific
 - **Tre modalità**, scelte da un selettore in alto: calcolo rapido, menù completo, consultazione alimenti
 - **Calcolo rapido** delle dosi totali di un singolo alimento
 - **Menù completo** su più giorni e più pasti (colazione, merenda, pranzo, cena), con alimenti che si ripetono ogni giorno oppure assegnati a un giorno preciso
+- **Piatti composti** (es. pasta al ragù, insalata di riso, pollo con patate) che aggiungono in un colpo tutti gli ingredienti, e possibilità di **creare piatti personalizzati**
 - Dosi distinte per **quattro fasce d'età** (7-10, 11-14, 15-17 anni, adulti) e possibilità di aggiungere **fasce personalizzate** (es. Lupetti) in percentuale rispetto alla dose adulto
-- **Frequenze di consumo** consigliate (CREA 2018) accanto a ogni alimento e **controllo automatico**: l'app avvisa se un gruppo di alimenti supera il limite massimo settimanale o giornaliero
-- **Consultazione alimenti** con barra di ricerca tollerante a maiuscole, accenti ed errori di battitura (es. "pollo", "mozarela", "tortellini"), che mostra dosi e frequenze di ogni voce
-- **Lista della spesa** aggregata, scaricabile in **CSV** e **PDF**
+- **Frequenze di consumo** consigliate (CREA 2018) accanto a ogni alimento e **controllo automatico**: l'app avvisa se un gruppo di alimenti supera il limite massimo settimanale o giornaliero (carne rossa e bianca controllate separatamente per gli adulti)
+- **Allergie e intolleranze**: si indica quante persone hanno ciascuno dei 14 allergeni UE e l'app segnala gli alimenti del menù che li contengono o possono contenerli
+- **Griglia del menù** giorni × pasti, scaricabile in **PDF** da stampare e in **Excel** (con la lista della spesa in un secondo foglio)
+- **Lista della spesa** aggregata con le quantità **in confezioni** (litri di latte, vasetti di yogurt, uova, pacchi di pasta…), scaricabile in **CSV** e **PDF**
+- **Salvataggio del menù** in un file da ricaricare in seguito, condividere con le altre capo o riusare l'anno successivo
+- **Consultazione alimenti** con barra di ricerca tollerante a maiuscole, accenti ed errori di battitura (es. "pollo", "mozarela", "tortellini"), che mostra dosi, frequenze e allergeni di ogni voce
 - Interfaccia semplice, pensata per essere usata anche sul campo da chi non ha competenze tecniche
 
 ## Come usarla
