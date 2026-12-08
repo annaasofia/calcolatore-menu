@@ -73,118 +73,121 @@ menu = {
 
 # ---------------------------------------------------------------------------
 # FREQUENZE DI CONSUMO
-# Ogni gruppo ha un'unità ("settimana" o "giorno") e, per ciascun profilo,
-# (minimo, massimo, testo). None = nessun limite / nessuna indicazione numerica.
+# Per ogni gruppo e per ciascun profilo: (minimo, massimo, testo, unità)
+# unità = "giorno" oppure "settimana". None = nessun limite numerico.
 #
-# Fonti:
-#  - Bambine/i: frequenze per 7-10 anni da "Linee guida per una sana
-#    alimentazione" CREA 2018, come riportate nella guida AUSL Bologna
-#    "L'alimentazione nel bambino 2-10 anni".
-#  - Adulti: tabella porzioni e frequenze Smartfood IEO, basata su LARN
-#    V revisione e Linee guida CREA 2018.
-#  - Salumi e pesce conservato: al massimo 1 volta a settimana.
+# Fonte: tabella "Quantità e frequenze di consumo – adulti e bambini 7-10 anni"
+# (Linee Guida CREA per una Sana Alimentazione 2018: Tabella 9.1 adulti,
+# Tabella 9.2 bambini 7-10 anni).
+# Fanno eccezione i salumi, che non compaiono nella tabella: per loro si usa
+# l'indicazione generale "al massimo 1 volta a settimana".
 # Per correggere un valore basta modificare i numeri qui sotto.
 # ---------------------------------------------------------------------------
 FREQUENZE = {
-    "latte": {
-        "nome": "Latte", "unita": "giorno",
-        "bambini": (1, 1, "1 volta al giorno"),
-        "adulti": (2, 3, "2-3 porzioni al giorno (latte e yogurt insieme)"),
-    },
-    "yogurt": {
-        "nome": "Yogurt", "unita": "settimana",
-        "bambini": (5, 5, "5 volte a settimana"),
-        "adulti": (None, None, "rientra nelle 2-3 porzioni giornaliere di latte e yogurt"),
-    },
-    "formaggi": {
-        "nome": "Formaggi", "unita": "settimana",
-        "bambini": (3, 3, "3 volte a settimana"),
-        "adulti": (2, 3, "2-3 volte a settimana"),
-    },
-    "carne": {
-        "nome": "Carne (rossa e bianca)", "unita": "settimana",
-        "bambini": (3, 3, "3 volte a settimana"),
-        "adulti": (1, 3, "1-2 volte bianca + 0-1 volta rossa a settimana"),
-    },
-    "salumi": {
-        "nome": "Salumi e carne conservata", "unita": "settimana",
-        "bambini": (None, 1, "al massimo 1 volta a settimana"),
-        "adulti": (None, 1, "occasionale, al massimo 1 volta a settimana"),
-    },
-    "pesce": {
-        "nome": "Pesce fresco/surgelato", "unita": "settimana",
-        "bambini": (3, 3, "3 volte a settimana"),
-        "adulti": (3, 4, "3-4 volte a settimana"),
-    },
-    "pesce_conservato": {
-        "nome": "Pesce conservato (tonno)", "unita": "settimana",
-        "bambini": (None, 1, "al massimo 1 volta a settimana"),
-        "adulti": (None, 1, "al massimo 1 volta a settimana"),
-    },
-    "uova": {
-        "nome": "Uova", "unita": "settimana",
-        "bambini": (2, 2, "2 volte a settimana"),
-        "adulti": (2, 4, "2-4 volte a settimana"),
-    },
-    "legumi": {
-        "nome": "Legumi", "unita": "settimana",
-        "bambini": (3, None, "3 volte a settimana"),
-        "adulti": (3, None, "3-4 o più volte a settimana"),
-    },
     "cereali": {
-        "nome": "Pasta, riso e cereali", "unita": "giorno",
-        "bambini": (2, 2, "2 volte al giorno"),
-        "adulti": (2, 4, "1-2 porzioni a pasto"),
+        "nome": "Pasta, riso e cereali",
+        "bambini": (2, 2, "2 volte al giorno", "giorno"),
+        "adulti": (1, 2, "1 e ½ volte al giorno", "giorno"),
     },
     "pane": {
-        "nome": "Pane", "unita": "giorno",
-        "bambini": (2, 3, "2-3 volte al giorno"),
-        "adulti": (None, None, "rientra nel gruppo dei cereali"),
-    },
-    "sostituti_pane": {
-        "nome": "Sostituti del pane", "unita": "settimana",
-        "bambini": (None, None, "nessuna indicazione specifica"),
-        "adulti": (None, None, "occasionale"),
-    },
-    "colazione_forno": {
-        "nome": "Prodotti da forno e cereali per la colazione", "unita": "giorno",
-        "bambini": (None, 1, "1 volta al giorno"),
-        "adulti": (None, 2, "1-2 porzioni al giorno"),
+        "nome": "Pane",
+        "bambini": (2, 3, "2-3 volte al giorno", "giorno"),
+        "adulti": (3, 4, "3-4 volte al giorno", "giorno"),
     },
     "pizza": {
-        "nome": "Pizza", "unita": "settimana",
-        "bambini": (None, 1, "1 volta a settimana"),
-        "adulti": (None, None, "nessuna indicazione specifica"),
+        "nome": "Pizza",
+        "bambini": (None, 1, "1 volta a settimana", "settimana"),
+        "adulti": (None, 1, "1 volta a settimana (indicativo)", "settimana"),
+    },
+    "forno": {
+        "nome": "Sostituti del pane, prodotti da forno, cereali colazione",
+        "bambini": (None, 1, "1 volta al giorno (colazione)", "giorno"),
+        "adulti": (None, 2, "1-2 volte a settimana", "settimana"),
     },
     "patate": {
-        "nome": "Patate e gnocchi", "unita": "settimana",
-        "bambini": (None, 1, "1 volta a settimana"),
-        "adulti": (1, 2, "1-2 volte a settimana"),
+        "nome": "Patate e gnocchi",
+        "bambini": (None, 1, "1 volta a settimana", "settimana"),
+        "adulti": (None, 2, "2 volte a settimana", "settimana"),
     },
-    "verdure": {
-        "nome": "Verdure e ortaggi", "unita": "giorno",
-        "bambini": (2, None, "2 volte al giorno"),
-        "adulti": (2, None, "1-2 porzioni a pasto"),
+    "verdura_cotta": {
+        "nome": "Verdura da cuocere",
+        "bambini": (2, None, "2 volte al giorno", "giorno"),
+        "adulti": (2, None, "2-3 volte al giorno", "giorno"),
+    },
+    "insalata": {
+        "nome": "Insalate a foglia",
+        "bambini": (2, None, "2 volte al giorno", "giorno"),
+        "adulti": (2, None, "2-3 volte al giorno", "giorno"),
     },
     "frutta": {
-        "nome": "Frutta fresca", "unita": "giorno",
-        "bambini": (2, None, "2-3 volte al giorno"),
-        "adulti": (2, None, "2-3 volte al giorno"),
+        "nome": "Frutta fresca",
+        "bambini": (2, None, "2-3 volte al giorno", "giorno"),
+        "adulti": (3, None, "3 volte al giorno", "giorno"),
     },
     "frutta_secca": {
-        "nome": "Frutta secca a guscio", "unita": "settimana",
-        "bambini": (None, 3, "3 volte a settimana"),
-        "adulti": (None, 7, "1 porzione al giorno"),
+        "nome": "Frutta secca a guscio",
+        "bambini": (None, 3, "3 volte a settimana", "settimana"),
+        "adulti": (None, 2, "2 volte a settimana", "settimana"),
     },
-    "dolci": {
-        "nome": "Dolci (torte, budini, biscotti, cioccolato, marmellata)", "unita": "settimana",
-        "bambini": (None, 3, "3 volte a settimana"),
-        "adulti": (None, 3, "occasionale (marmellata circa 3 volte a settimana)"),
+    "latte": {
+        "nome": "Latte",
+        "bambini": (1, 1, "1 volta al giorno", "giorno"),
+        "adulti": (None, 3, "3 volte al giorno (latte o yogurt)", "giorno"),
+    },
+    "yogurt": {
+        "nome": "Yogurt",
+        "bambini": (None, 5, "5 volte a settimana", "settimana"),
+        "adulti": (None, 3, "3 volte al giorno (in alternativa al latte)", "giorno"),
+    },
+    "formaggi_freschi": {
+        "nome": "Formaggi freschi",
+        "bambini": (None, 3, "3 volte a settimana", "settimana"),
+        "adulti": (None, 3, "3 volte a settimana", "settimana"),
+    },
+    "formaggi_stagionati": {
+        "nome": "Altri formaggi (stagionati)",
+        "bambini": (None, 3, "3 volte a settimana", "settimana"),
+        "adulti": (None, 3, "3 volte a settimana", "settimana"),
+    },
+    "pesce": {
+        "nome": "Pesce, molluschi, crostacei",
+        "bambini": (3, 3, "3 volte a settimana", "settimana"),
+        "adulti": (2, 3, "2-3 volte a settimana", "settimana"),
+    },
+    "carne": {
+        "nome": "Carne (rossa e bianca)",
+        "bambini": (None, 3, "3 volte a settimana (rossa e bianca insieme)", "settimana"),
+        "adulti": (None, 3, "bianca 2 volte + rossa max 1 volta a settimana", "settimana"),
+    },
+    "salumi": {
+        "nome": "Salumi e carne conservata",
+        "bambini": (None, 1, "al massimo 1 volta a settimana", "settimana"),
+        "adulti": (None, 1, "al massimo 1 volta a settimana", "settimana"),
+    },
+    "uova": {
+        "nome": "Uova",
+        "bambini": (2, 2, "2 volte a settimana", "settimana"),
+        "adulti": (2, 4, "2-4 volte a settimana", "settimana"),
+    },
+    "legumi": {
+        "nome": "Legumi",
+        "bambini": (3, None, "3 volte a settimana", "settimana"),
+        "adulti": (3, None, "3-4 volte a settimana", "settimana"),
     },
     "olio": {
-        "nome": "Olio e grassi da condimento", "unita": "giorno",
-        "bambini": (None, None, "circa 2-3 cucchiai al giorno"),
-        "adulti": (None, None, "2-3 cucchiai a pasto"),
+        "nome": "Olio extravergine di oliva",
+        "bambini": (None, None, "2 e ½ volte al giorno", "giorno"),
+        "adulti": (None, None, "3 volte al giorno", "giorno"),
+    },
+    "dolci": {
+        "nome": "Dolci (torte, budini, cioccolato, creme spalmabili)",
+        "bambini": (None, 3, "3 volte a settimana", "settimana"),
+        "adulti": (None, 1, "consumo occasionale", "settimana"),
+    },
+    "zucchero": {
+        "nome": "Zucchero e miele",
+        "bambini": (None, 1, "1 volta al giorno (facoltativo)", "giorno"),
+        "adulti": (None, 2, "max 1 e ½ volta al giorno", "giorno"),
     },
 }
 
@@ -193,13 +196,13 @@ FREQ_ALIMENTO = {
     "Latte per colazione": "latte",
     "Latte per merenda": "latte",
     "Yogurt": "yogurt",
-    "Formaggio freschi/Mozzarella": "formaggi",
-    "Formaggio per insalata di riso": "formaggi",
-    "Formaggio stagionato": "formaggi",
+    "Formaggio freschi/Mozzarella": "formaggi_freschi",
+    "Formaggio per insalata di riso": "formaggi_stagionati",
+    "Formaggio stagionato": "formaggi_stagionati",
     "Carne rossa o bianca": "carne",
     "Carne conservata/Affettato/Insaccato": "salumi",
     "Pesce/Molluschi/Crostacei fresco/surgelato": "pesce",
-    "Pesce conservato (Tonno)": "pesce_conservato",
+    "Pesce conservato (Tonno)": "pesce",
     "Uova": "uova",
     "Legumi freschi": "legumi",
     "Legumi secchi": "legumi",
@@ -212,10 +215,10 @@ FREQ_ALIMENTO = {
     "Pizza": "pizza",
     "Patate/Patate per purè/Tuberi": "patate",
     "Pane": "pane",
-    "Sostituti del pane (Cracker, Grissini, Taralli)": "sostituti_pane",
-    "Prodotti da forno dolci (Brioche, Croissant, Cornetto, Cereali, Fette biscottate)": "colazione_forno",
-    "Verdura cruda/Insalate a foglia": "verdure",
-    "Verdura da cuocere e ortaggi": "verdure",
+    "Sostituti del pane (Cracker, Grissini, Taralli)": "forno",
+    "Prodotti da forno dolci (Brioche, Croissant, Cornetto, Cereali, Fette biscottate)": "forno",
+    "Verdura cruda/Insalate a foglia": "insalata",
+    "Verdura da cuocere e ortaggi": "verdura_cotta",
     "Frutta fresca": "frutta",
     "Frutta secca a guscio e semi oleosi": "frutta_secca",
     "Olio extravergine/Burro": "olio",
@@ -223,6 +226,7 @@ FREQ_ALIMENTO = {
     "Dolci al cucchiaio/Gelati/Sorbetti": "dolci",
     "Cioccolato/Biscotti": "dolci",
     "Nutella/Marmellata": "dolci",
+    "Zucchero/Miele": "zucchero",
 }
 
 # Parole chiave per la ricerca: cibi comuni che rientrano in ogni voce del menù
@@ -400,12 +404,12 @@ def controllo_frequenze(menu_items, n_giorni, profilo):
     righe = []
     n_settimane = math.ceil(n_giorni / 7)
     for gruppo, info in FREQUENZE.items():
-        minimo, massimo, testo = info[profilo]
+        minimo, massimo, testo, unita = info[profilo]
         occ = occorrenze.get(gruppo, set())
         if minimo is None and massimo is None and not occ:
             continue
 
-        if info["unita"] == "settimana":
+        if unita == "settimana":
             for w in range(n_settimane):
                 giorni_sett = range(w * 7 + 1, min((w + 1) * 7, n_giorni) + 1)
                 conta = sum(1 for d, _ in occ if d in giorni_sett)
@@ -460,11 +464,83 @@ st.caption(
     "Frequenze: Linee guida per una sana alimentazione, CREA 2018"
 )
 
-MOD_SINGOLO = "🔹 Calcolo rapido di un singolo alimento"
-MOD_MENU = "📅 Menù completo (più giorni e più pasti)"
-MOD_CONSULTA = "🔍 Consulta alimenti (dosi e frequenze)"
+MOD_SINGOLO = "🔹 Calcolo rapido"
+MOD_MENU = "📅 Menù completo"
+MOD_CONSULTA = "🔍 Consulta alimenti"
+DESCRIZIONI = {
+    MOD_SINGOLO: "Calcola la quantità totale di un singolo alimento.",
+    MOD_MENU: "Costruisci il menù di più giorni e più pasti, controlla le frequenze e scarica la lista della spesa.",
+    MOD_CONSULTA: "Cerca un alimento e scopri dosi e quante volte a settimana è consigliato.",
+}
 
-modalita = st.radio("Cosa vuoi fare?", [MOD_SINGOLO, MOD_MENU, MOD_CONSULTA], horizontal=True)
+# Selettore in stile "segmented control" (Apple): una barra grigia a tutta
+# larghezza divisa in tre parti, con l'opzione scelta su un rettangolo bianco.
+st.markdown(
+    """
+    <style>
+    /* barra grigia a tutta larghezza */
+    .st-key-modalita, .st-key-modalita .stRadio { width: 100% !important; }
+    .st-key-modalita div[role="radiogroup"] {
+        display: flex;
+        flex-wrap: nowrap;
+        width: 100%;
+        gap: 0;
+        padding: 3px;
+        background: #e3e3e8;
+        border-radius: 10px;
+    }
+    /* ogni opzione occupa un terzo */
+    .st-key-modalita div[role="radiogroup"] > div,
+    .st-key-modalita div[role="radiogroup"] > label {
+        flex: 1 1 0;
+        min-width: 0;
+        margin: 0;
+    }
+    .st-key-modalita label[data-testid="stRadioOption"],
+    .st-key-modalita label[data-baseweb="radio"] {
+        display: flex;
+        width: 100%;
+        height: 100%;
+        justify-content: center;
+        align-items: center;
+        margin: 0;
+        padding: 8px 10px;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .st-key-modalita label[data-testid="stRadioOption"] > div {
+        justify-content: center;
+    }
+    /* nasconde il pallino */
+    .st-key-modalita label[data-testid="stRadioOption"] > div > div:not([data-testid="stMarkdownContainer"]),
+    .st-key-modalita label[data-baseweb="radio"] > div:first-child {
+        display: none !important;
+    }
+    .st-key-modalita label p {
+        margin: 0;
+        color: #3a3a3c;
+        font-weight: 500;
+        text-align: center;
+    }
+    /* opzione scelta: rettangolo bianco in rilievo */
+    .st-key-modalita label:has(input:checked) {
+        background: #ffffff;
+        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 3px 1px rgba(0, 0, 0, 0.04);
+    }
+    .st-key-modalita label:has(input:checked) p {
+        color: #1c1c1e;
+        font-weight: 600;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+modalita = st.radio(
+    "Cosa vuoi fare?", [MOD_SINGOLO, MOD_MENU, MOD_CONSULTA], horizontal=True, key="modalita", width="stretch"
+)
+st.caption(DESCRIZIONI[modalita])
 
 st.divider()
 
@@ -854,7 +930,7 @@ with foot_col2:
         "(https://sinu.it/wp-content/uploads/2025/01/Standard-Quantitativi-delle-Porzioni.pdf)"
     )
     st.caption(
-        "Le frequenze di consumo seguono le Linee guida per una sana alimentazione (CREA, 2018); "
-        "per le bambine sono riferite alla fascia 7-10 anni. Sono indicazioni generali, da adattare "
-        "alle esigenze del gruppo."
+        "Le frequenze di consumo seguono le Linee guida per una sana alimentazione (CREA, 2018), "
+        "Tabella 9.1 (adulti) e Tabella 9.2 (bambini 7-10 anni). Sono raccomandazioni generali: "
+        "nel Volo Estivo vanno adattate a durata del campo, attività fisica e disponibilità della cambusa."
     )
