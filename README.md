@@ -2,7 +2,7 @@
 
 **Calcolatore dosi menù** è un'applicazione web pensata per aiutare le Capo Cambusa a pianificare i pasti durante il **Volo Estivo** (campo scout estivo) e in generale nella vita di Cerchio. Permette di calcolare in modo rapido e affidabile le quantità di cibo necessarie in base al numero di bambine/i e adulti presenti, evitando sprechi e garantendo porzioni adeguate.
 
-🔗 **App online:** [calcolatore-menu-v1.streamlit.app](https://calcolatore-menu-v1.streamlit.app)
+🔗 **App online:** [calcolatore-menu-v2.streamlit.app](https://calcolatore-menu-v2.streamlit.app)
 
 ---
 
@@ -65,12 +65,17 @@ Questo progetto è stato realizzato nell'ambito di una tesina per il brevetto di
 
 Segnalazioni, correzioni ai valori nutrizionali o suggerimenti per nuove funzionalità sono benvenuti: apri una issue oppure scrivi direttamente via email.
 
-## Licenza
+## Diritti d'autore
 
-Progetto distribuito liberamente per uso educativo e scout. Se lo utilizzi o lo adatti per il tuo Reparto/Cerchio, una menzione è sempre gradita!
+© 2026 Anna Sofia Moro – Tutti i diritti riservati.
+
+L'app è liberamente consultabile online. Il codice e i contenuti di questo repository non sono distribuiti con una licenza open source: per riutilizzarli, modificarli o adattarli (ad esempio per il tuo Cerchio, Branco o Reparto) è necessario chiedere il permesso all'autrice. Non è consentito alcun uso commerciale.
+
+Le dosi e le frequenze sono indicazioni generali basate su LARN/SINU (V revisione) e Linee guida CREA 2018: non sostituiscono il parere di un nutrizionista o di un medico, in particolare in caso di allergie, intolleranze o esigenze alimentari specifiche.
+
+Strumento indipendente, non ufficiale dell'Associazione Italiana Guide e Scouts d'Europa Cattolici.
 
 ---
 
-© 2025 - Realizzato da **Anna Sofia Moro**  
+Realizzato da **Anna Sofia Moro**  
 📧 Contatti: [annasofiamoro@gmail.com](mailto:annasofiamoro@gmail.com)
-
